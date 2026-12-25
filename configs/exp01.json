@@ -1,0 +1,40 @@
+{
+  "manifest": "D:/ml-data/osv5m/eval_build_v2/全量清单_用户留存.csv",
+  "splits": {
+    "train": [
+      "train"
+    ],
+    "val": [
+      "val"
+    ],
+    "test": [
+      "test_T"
+    ]
+  },
+  "classes": [
+    "A_tropical",
+    "B_arid",
+    "C_temperate",
+    "D_continental",
+    "E_polar"
+  ],
+  "image_size": [
+    128,
+    256
+  ],
+  "model": "resnet18",
+  "pretrained": false,
+  "epochs": 5,
+  "batch_size": 32,
+  "lr": 0.0003,
+  "weight_decay": 0.0001,
+  "num_workers": 0,
+  "threads": 16,
+  "seed": 0,
+  "class_weighted": true,
+  "hflip": true,
+  "out_dir": "runs/exp01",
+  "occlude_grid": 4,
+  "occlude_num": 100,
+  "occlude_fill": 114
+}

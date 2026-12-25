@@ -1,0 +1,20 @@
+# 训练产物 / 权重 / 日志 / 图片
+runs/
+*.pt
+*.pth
+*.log
+*.png
+*.zip
+
+# 逐图答案、清单、映射（禁止入库）
+*.csv
+data/
+*.xlsx
+
+# Python
+__pycache__/
+*.pyc
+
+# 系统
+.DS_Store
+Thumbs.db

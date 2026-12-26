@@ -107,24 +107,21 @@ n=900 时准确率标准误约 1.64 个百分点（95% 置信区间约 ±3.2 点
 
 ## 扩展实验 · ConvNeXt-Tiny 与 DINOv2 的气候带识别
 
-[完整实验报告与复现步骤](experiments/climate-ensembles/README.md) · [实验代码](experiments/climate-ensembles/) · [46 组混淆矩阵](experiments/climate-ensembles/reports/matrices.json)
+> **探索性（测试集已多次复用） · 单种子**。人工删除名单及原始输入未提交，仅报告。
 
-扩展实验沿用原来的 1,557 张验证图和 900 张测试图。与上文 R4 的计划相比，实际训练前先清洗了 118 张图片，再加入与验证集和测试集拍摄序列不重叠的 45,872 张图片，最终使用 **54,589 张训练图**。
+[实验方法与复现步骤](experiments/climate-ensembles/README.md) · [实验代码](experiments/climate-ensembles/) · [聚合矩阵](experiments/climate-ensembles/reports/matrices.json)
 
-| 方案 | 验证准确率 | 测试正确数 | 测试准确率 | 测试 Macro-F1 |
+实际清洗后保留 8,717 张训练图，加入与验证、测试拍摄序列隔离的 45,872 张，共 54,589 张。清洗、样本量和类别权重同时改变。验证集 1,557 张与原始测试集 900 张保持不变。
+
+|冻结 DINOv2-Base 与 ConvNeXt-Tiny 融合|正确数|测试准确率|Macro-F1|相对原图的双侧 McNemar p / Holm p|
 |---|---:|---:|---:|---:|
-| ConvNeXt-Tiny | 78.03% | 689/900 | 76.56% | 0.7615 |
-| 冻结 DINOv2-Base（CLS + Patch 均值） | 76.17% | 691/900 | 76.78% | 0.7750 |
-| 部分解冻 DINOv2-Base，四视图测试 | 78.10% | 721/900 | 80.11% | 0.8026 |
-| ConvNeXt-Tiny 与冻结 Base 融合，原图测试 | **82.08%** | 735/900 | 81.67% | 0.8202 |
-| 同一融合模型，原图加水平翻转 | 81.82% | 738/900 | 82.00% | 0.8241 |
-| 同一融合模型，双尺度加水平翻转 | 81.05% | **741/900** | **82.33%** | **0.8253** |
+|原图|735/900|81.67%|0.8202|基准|
+|原图加水平翻转|738/900|82.00%|0.8241|0.66362 / 1，不显著|
+|双尺度加水平翻转|741/900|82.33%|0.8253|0.37709 / 1，不显著|
 
-双模型在验证集上分别做温度校准，再按 45% 和 55% 加权融合 ConvNeXt-Tiny 与冻结 DINOv2-Base 的 Logits。四视图测试时增强（TTA）比原图融合多答对 6 张，其中温带（C）多答对 5 张，极地（E）少答对 1 张。
-
-**如何解读 82.33%？** 这是多轮对比中的最高测试分。固定融合权重后，验证集在增强方案中选出的是原图加水平翻转。四视图与原图的测试准确率差为 +0.67 个百分点，按拍摄序列重采样的 95% 区间为 −0.56 至 +1.89 个百分点，仍需独立数据验证。
-
-### 专项报告
+固定融合权重时，验证集在增强候选中选中水平翻转。双尺度加翻转是测试集事后观察值。以上检验统一对 42 项配对比较作 Holm 校正。项目级结果以《项目简介.docx》为准。
 
 - [测试时增强](experiments/climate-ensembles/reports/tta54589.md) · [按类别加权与 Stacking](experiments/climate-ensembles/reports/cpu_fusion54589.md) · [特征级融合](experiments/climate-ensembles/reports/feature54589.md)
 - [DINOv2 部分解冻微调](experiments/climate-ensembles/reports/finetune54589.md) · [三模型融合](experiments/climate-ensembles/reports/triple54589.md) · [按 Macro-F1 和均衡准确率选权重](experiments/climate-ensembles/reports/balanced54589.md)
+
+进入 `experiments/climate-ensembles/` 运行 `python -X utf8 verify.py` 即可离线核算。训练参考环境为 Python 3.14、PyTorch 2.14.1+cu130、Transformers 4.57.6 和 RTX 5070 Laptop GPU。

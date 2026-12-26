@@ -1,0 +1,13 @@
+*
+!*/
+!*.py
+!README.md
+!requirements.txt
+!.gitignore
+!reports/*.md
+!reports/matrices.json
+osv5m-climate/
+.venv/
+**/vendor/
+**/hf/
+**/__pycache__/

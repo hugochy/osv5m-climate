@@ -66,14 +66,6 @@ spec={'冻结双模型 TTA':(avg,[tc,td,1],[w,1-w,0]),
 pred={k:combine(*q).argmax(1) for k,q in spec.items()}
 ref=pred['冻结双模型 TTA'][n:]
 y=x['y_test']
-prev=list(csv.DictReader((B/'predictions.csv').open(encoding='utf-8-sig')))
-assert [r['id'] for r in prev]==ids[n:] and (ref==y).sum()==741
-for k,col in [('冻结双模型 TTA','冻结融合四视图'),('微调双模型 TTA','微调融合四视图')]:
-    assert all(classes[j]==r[col] and classes[h]==r['真实类别'] for j,h,r in zip(pred[k][n:],y,prev))
-lines=['# 三模型温度校准与 Logits 融合','',
-'复用同一 54,589 张训练图对应的 ConvNeXt-Tiny、冻结与部分微调 DINOv2-Base（CLS + 平均 Patch，微调一轮）。以下权重和温度均按此顺序。原图、水平翻转、放大、放大并翻转四个视图在每个模型内等权平均 Logits，再除以各自温度并加权求和。','',
-'主方案沿用此前流程，使用 1,557 张原图验证分数最小化交叉熵拟合温度，按 1% 步长搜索 4,851 组正权重，按准确率、Macro-F1、较低交叉熵排序。另对四视图验证分数执行同样流程。selection.json 记录含零权重的无约束对照。测试集沿用 900 张图片，已用于多次对比，结果用于探索。','',
-'|方案|权重|验证准确率|测试正确数|测试准确率|Macro-F1|相对冻结双模型纠正 / 新错|','|---|---|---:|---:|---:|---:|---:|']
 results={}
 for k,p in pred.items():
     va=metric(p[:n],v)
@@ -83,18 +75,6 @@ for k,p in pred.items():
     l=int((~ok&(ref==y)).sum())
     _,T,w=spec[k]
     results[k]=dict(T=T,w=w,val=va,test=q,gain=g,loss=l,p=mcnemar_exact_p(g,l))
-    weights=' / '.join(f'{u:.2%}' for u in w)
-    lines.append(f"|{k}|{weights}|{va['accuracy']:.2%}|{q['correct']}|{q['accuracy']:.2%}|{q['macro_f1']:.4f}|{g} / {l}|")
-lines+=['','|类别|冻结双模型正确数|三模型主方案正确数|差值|','|---|---:|---:|---:|']
-for i,name in enumerate(['热带','干旱','温带','大陆性','极地']):
-    a,b=[results[k]['test']['matrix'][i][i] for k in ['冻结双模型 TTA','三模型 TTA']]
-    lines.append(f'|{name}|{a}|{b}|{b-a:+d}|')
-lines+=['','主方案温度为 '+' / '.join(f'{u:.5f}' for u in primary['T'])+'。严格超过 83% 需至少 748 张正确。主方案与冻结双模型的双侧 McNemar 精确检验 p = '+str(round(results['三模型 TTA']['p'],4))+'。']
-print(*lines[6:],sep='\n')
+    print(k,q['correct'],results[k]['p'])
 save('results.json',results)
-(O/'report.md').write_text('\n'.join(lines),'utf8')
-with (O/'predictions.csv').open('w',encoding='utf-8-sig',newline='') as file:
-    writer=csv.writer(file)
-    writer.writerow(['id','真实类别',*pred])
-    for i,k in enumerate(ids[n:]):writer.writerow([k,classes[y[i]],*[classes[p[n+i]] for p in pred.values()]])
 assert not t.cuda.is_initialized()

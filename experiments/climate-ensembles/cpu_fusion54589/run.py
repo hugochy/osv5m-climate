@@ -99,9 +99,7 @@ for name,r in models.items():
     scores[name]=predict(test/T[:,None],r['cv']['config'],t.tensor(r['params']))
 pred={k:v.argmax(1) for k,v in scores.items()}
 ref=pred['baseline']==target
-assert len(target)==900 and ref.sum()==735
-rows={r['id']:r for r in csv.DictReader((src/'predictions.csv').open(encoding='utf-8-sig'))}
-assert all(rows[i]['验证集主选融合']==data['classes'][j] for i,j in zip(data['test_ids'],pred['baseline']))
+assert len(target)==900
 results={}
 for k,s in scores.items():
     ok=pred[k]==target
@@ -110,8 +108,3 @@ for k,s in scores.items():
     results[k]=dict(**metric(s,target),gain=g,loss=l,mcnemar=p)
     print(k,results[k])
 save('results.json',results)
-with (out/'predictions.csv').open('w',encoding='utf-8-sig',newline='') as file:
-    w=csv.writer(file)
-    w.writerow(['id','true',*pred])
-    for i,idx in enumerate(data['test_ids']):
-        w.writerow([idx,*[data['classes'][v[i]] for v in (target,*pred.values())]])

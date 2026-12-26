@@ -62,34 +62,15 @@ def report():
     ref=logits['冻结融合四视图'][n:].argmax(1).numpy()
     y=x['y_test'].numpy()
     seq=np.unique([rows[i]['sequence'] for i in ev[n:]],return_inverse=True)[1]
-    prev=read(O/'predictions.csv')
-    assert [r['id'] for r in prev]==ids[n:] and int((ref==y).sum())==741
-    assert all(x['classes'][j]==r['双尺度加翻转'] for j,r in zip(ref,prev))
     results={}
-    lines=['# DINOv2-Base 部分解冻与 ConvNeXt-Tiny 融合','',
-    '使用 54,589 张训练图，1,557 张验证图和 900 张原始测试图。主结果使用完整一轮的 final.pt。对照组逐图核对上次四视图融合的 741 张正确预测。超过 83% 需要至少答对 748 张。','',
-    '|方案|验证准确率|测试正确数|测试准确率|Macro-F1|相对 741 张纠正 / 新错|','|---|---:|---:|---:|---:|---:|']
     for k,s in logits.items():
         p=s.argmax(1).numpy()
         val=compute_metrics(v.numpy(),p[:n],x['classes'])
         q=compute_metrics(y,p[n:],x['classes'])
         stat=paired_stats(y,ref,p[n:],seq)
         results[k]=dict(val=val,test=q,paired=stat)
-        lines.append(f"|{k}|{val['accuracy']:.2%}|{q['correct']}|{q['accuracy']:.2%}|{q['macro_f1']:.4f}|{stat['wrong_to_right']} / {stat['right_to_wrong']}|")
-    lines+=['','## 配置','',
-    '加载 DINOv2-Base 原始预训练权重和已有 1,536 维 CLS + 平均 Patch 分类头，对拼接特征做 L2 归一化。更新最后两块 Transformer、最终 LayerNorm 与分类头。训练输入 252×504，随机水平翻转。AdamW，主干与分类头峰值学习率分别为 1e-5 与 0.002，50 步预热和余弦衰减。按类别频数倒数的平方根加权交叉熵。微批 16，累积至 64。固定 ConvNeXt-Tiny。','',
-    '四视图分别为原图、翻转、放大、放大翻转，DINOv2 高度 252 和 308，ConvNeXt 高度 128 和 160，宽度均为高度两倍。先在模型内平均 Logits，再按验证集温度和权重融合。主方案用原图验证分数拟合，对照另用四视图验证分数拟合。温度按交叉熵优化，ConvNeXt 权重按 0.01 搜索。','',
-    f'主方案的 ConvNeXt 与 DINO 温度分别为 {params[0]:.5f} 和 {params[1]:.5f}，ConvNeXt 权重 {params[2]:.0%}。四视图重校准对照分别为 {alt[0]:.5f}、{alt[1]:.5f} 和 {alt[2]:.0%}。','',
-    '原测试集已用于多轮对比，结果用于探索。训练执行 tune.py，之后执行 assess.py。重评使用 assess.py --report。final.pt 保存全部更新参数，其余参数沿用本地预训练模型。']
-    (W/'report.md').write_text('\n'.join(lines),'utf8')
+        print(k,q['correct'],stat['mcnemar_p'])
     (W/'results.json').write_text(json.dumps(results,ensure_ascii=False,indent=2),'utf8')
-    with (W/'predictions.csv').open('w',encoding='utf-8-sig',newline='') as f:
-        w=csv.writer(f)
-        w.writerow(['id','真实类别',*logits])
-        ps=t.stack(list(logits.values())).argmax(-1)
-        for i,k in enumerate(ids[n:]):w.writerow([k,x['classes'][y[i]],*[x['classes'][u] for u in ps[:,i+n]]])
-    print(*lines[:15],sep='\n')
-    print(conf,results['微调融合四视图']['paired'])
 if __name__=='__main__':
     if '--report' not in sys.argv:infer()
     report()

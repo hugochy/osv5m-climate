@@ -15,8 +15,8 @@ def save(obj,path):
     tmp=path.with_suffix('.tmp')
     t.save(obj,tmp)
     tmp.replace(path)
-labels=t.tensor([x['classes'].index(r['五类']) for r in rows])
-assert t.equal(labels[ev],t.cat([x['y_val'],x['y_test']]))
+labels=t.tensor([x['classes'].index(r['五类']) if r['用途']!='test_T' else -1 for r in rows])
+assert t.equal(labels[ev[:1557]], x['y_val']) and (labels[tr]>=0).all()
 class Tune(nn.Module):
     def __init__(self):
         super().__init__()

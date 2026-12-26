@@ -74,6 +74,7 @@ def evaluate(x):
         w = tune_alpha(scale(a,ca,prob),scale(b,cb,prob),y,prob)[0]
         plans[name] = (w,prob,ca,cb)
     results = {}
+    plans.update(conv=(1.,False,1.,1.), frozen=(0.,False,1.,1.), equal=(.5,True,1.,1.))
     predictions = {}
     for name,(w,prob,ca,cb) in plans.items():
         c,d = [x[k+'_test_logits'] for k in ('conv','dino')]
@@ -81,10 +82,14 @@ def evaluate(x):
         predictions[name] = p
         results[name] = dict(weight=w, test=compute_metrics(x['y_test'].numpy(),p.numpy(),x['classes']))
         print(name,w,results[name]['test']['correct'])
-    with (OUT/'predictions.csv').open('w',encoding='utf-8-sig',newline='') as stream:
-        writer = csv.writer(stream)
-        writer.writerow(['id','验证集主选融合'])
-        writer.writerows((i,x['classes'][j]) for i,j in zip(x['test_ids'],predictions['logits']))
+    from run_ensemble import mcnemar_exact_p
+    truth = x["y_test"]
+    reference = predictions["logits"] == truth
+    for name, pred in predictions.items():
+        valid = pred == truth
+        gain = int((valid & ~reference).sum())
+        loss = int((~valid & reference).sum())
+        results[name].update(gain=gain, loss=loss, p=mcnemar_exact_p(gain, loss))
     data = dict(manifest_sha256=x['sha'], temperatures=dict(T_conv=tc,T_dino=td), results=results)
     (OUT/'metrics.json').write_text(json.dumps(data,indent=2),'utf8')
 

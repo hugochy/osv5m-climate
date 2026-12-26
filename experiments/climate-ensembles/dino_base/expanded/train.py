@@ -38,8 +38,9 @@ def fit(width,train):
 
  name=('clean' if int(train.sum())==8717 else 'expanded')+('_cls' if width==768 else '_fusion')
  torch.save(dict(head=winner.state_dict(),reg=chosen,classes=classes,normalize='L2',sha=sha,h=252,train_count=int(train.sum()),width=width),O/(name+'.pt'))
- preds=winner(x[test]).argmax(1).tolist()
- result=dict(val=best/1557,validation_counts=scores,reg=chosen,counts=counts.tolist(),sha=sha,pred={k:classes[p] for k,p in zip([ids[i] for i in test.nonzero().flatten().tolist()],preds)})
+ with torch.no_grad():
+  correct=int((winner(x[test]).argmax(1)==y[test]).sum())
+ result=dict(val=best/1557,validation_counts=scores,reg=chosen,counts=counts.tolist(),sha=sha,correct=correct)
  (O/(name+'.json')).write_text(json.dumps(result,indent=1),encoding='utf8')
  print(name,chosen,best,round(best/1557,5))
 for width in [768,1536]:fit(width,clean if 'clean' in sys.argv else train)

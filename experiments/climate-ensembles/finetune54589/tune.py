@@ -20,7 +20,10 @@ assert t.equal(labels[ev],t.cat([x['y_val'],x['y_test']]))
 class Tune(nn.Module):
     def __init__(self):
         super().__init__()
-        m,info=Dinov2Model.from_pretrained(D,local_files_only=True,output_loading_info=True)
+        sys.path.insert(0, str(D.parent))
+        from inputs import pin
+        pin(D)
+        m,info=Dinov2Model.from_pretrained(D,use_safetensors=True,local_files_only=True,output_loading_info=True)
         assert not any(info.values())
         self.m=m.requires_grad_(False)
         m.encoder.layer[-2:].requires_grad_(True)

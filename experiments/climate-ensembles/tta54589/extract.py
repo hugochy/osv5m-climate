@@ -32,7 +32,10 @@ def extract():
     cfg=json.loads((C/'config.json').read_text('utf-8-sig'))
     conv=convnext_tiny(weights=None,num_classes=5)
     conv.load_state_dict(load(C/'best.pt'))
-    dino,info=Dinov2Model.from_pretrained(D,local_files_only=True,output_loading_info=True)
+    sys.path.insert(0, str(D.parent))
+    from inputs import pin
+    pin(D)
+    dino,info=Dinov2Model.from_pretrained(D,use_safetensors=True,local_files_only=True,output_loading_info=True)
     assert not any(info.values())
     head=t.nn.Linear(1536,5)
     ck=load(D/'expanded/expanded_fusion.pt')

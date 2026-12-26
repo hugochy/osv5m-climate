@@ -11,3 +11,11 @@ osv5m-climate/
 **/vendor/
 **/hf/
 **/__pycache__/
+# 排除局部白名单可能重新包含的目录
+data/
+images/
+runs/
+predictions.csv
+results.json
+*.pt
+*.zip

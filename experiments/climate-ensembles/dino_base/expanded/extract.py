@@ -10,7 +10,9 @@ side=R/'runs/expanded54589'
 manifest=side/'manifest.csv'
 sha=hashlib.sha256(manifest.read_bytes()).hexdigest()
 assert sha==json.loads((side/'config.json').read_text(encoding='utf-8-sig'))['split_sha256']=='203b9cdd44c6453b5db2792f07c3afea9dedcf18c4069ebf1376979876282b17'
-rows=read(manifest)
+sys.path.insert(0,str(D.parent))
+from inputs import audit
+rows=audit(R)
 ids=[r['id'] for r in rows]
 assert len(rows)==len(set(ids))==57046
 old={r['id']:i for i,r in enumerate(pb.rows)}
@@ -32,7 +34,10 @@ def main():
  cache=torch.load(D/'fusion.pt',weights_only=True)
  assert cache['sha']==pb.sha and cache['h']==252 and cache['x'].shape==(11292,1536)
  from transformers import Dinov2Model
- model,info=Dinov2Model.from_pretrained(D,local_files_only=True,output_loading_info=True)
+ sys.path.insert(0, str(D.parent))
+ from inputs import pin
+ pin(D)
+ model,info=Dinov2Model.from_pretrained(D,use_safetensors=True,local_files_only=True,output_loading_info=True)
  assert not any(info.values())
  model.requires_grad_(False).eval()
  print('waiting for idle')

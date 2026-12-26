@@ -5,7 +5,9 @@ sys.path.insert(0,str(F.parent/'tta54589'))
 from extract import *
 def read(p):
     with p.open(encoding='utf-8-sig') as f:return list(csv.DictReader(f))
-rows=read(C/'manifest.csv')
+sys.path.insert(0,str(F.parent))
+from inputs import audit
+rows=audit(P)
 keys=[r['id'] for r in rows]
 loc={k:i for i,k in enumerate(keys)}
 tr=[i for i,r in enumerate(rows) if r['用途']=='train']
@@ -50,7 +52,10 @@ def main():
         sizes=[128]
         for i in range(0,len(rows),2048):write(F/f'conv{i}.pt',list(range(i,min(i+2048,len(rows)))),False)
         from transformers import Dinov2Model
-        dino,info=Dinov2Model.from_pretrained(D,local_files_only=True,output_loading_info=True)
+        sys.path.insert(0, str(D.parent))
+        from inputs import pin
+        pin(D)
+        dino,info=Dinov2Model.from_pretrained(D,use_safetensors=True,local_files_only=True,output_loading_info=True)
         assert not any(info.values())
         guard()
         dino.eval().cuda()

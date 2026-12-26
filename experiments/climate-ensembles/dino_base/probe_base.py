@@ -7,7 +7,10 @@ from probe import P,R,torch,np,sys,time,sha,rows,train,val,test,classes,y,read,n
 def extract(h,out):
  from concurrent.futures import ThreadPoolExecutor
  from transformers import Dinov2Model
- model,info=Dinov2Model.from_pretrained(D,local_files_only=True,output_loading_info=True)
+ sys.path.insert(0, str(D.parent))
+ from inputs import pin
+ pin(D)
+ model,info=Dinov2Model.from_pretrained(D,use_safetensors=True,local_files_only=True,output_loading_info=True)
  assert not any(info.values()),info
  model.requires_grad_(False).eval()
  print('CPU check',model(normalize(torch.from_numpy(image(rows[0],h))[None])).last_hidden_state.shape)

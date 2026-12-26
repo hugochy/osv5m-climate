@@ -15,7 +15,9 @@ assert sha=='ade37e32404368a66f5cd0e2cb9d7f0a5618ff3bea0a341c10d84a1306177f5c'
 def read(p):
  with open(p,encoding='utf-8-sig') as f: return list(csv.DictReader(f))
 rows=read(manifest)
-classes=sorted(set(r['五类'] for r in rows))
+sys.path.insert(0,str(P.parent))
+from inputs import CLASSES as classes, verify_split
+verify_split(rows,[2159,2119,2112,2099,346])
 y=torch.tensor([classes.index(r['五类']) for r in rows])
 train,val,test=[torch.tensor([r['用途']==k for r in rows]) for k in ('train','val','test_T')]
 assert [int(m.sum()) for m in (train,val,test)]==[8835,1557,900]
@@ -29,7 +31,10 @@ def normalize(x):
  return (x-x.new_tensor([.485,.456,.406])[None,:,None,None])/x.new_tensor([.229,.224,.225])[None,:,None,None]
 def backbone():
  from transformers import Dinov2Model
- model,info=Dinov2Model.from_pretrained(P,local_files_only=True,output_loading_info=True)
+ sys.path.insert(0, str(P.parent))
+ from inputs import pin
+ pin(P)
+ model,info=Dinov2Model.from_pretrained(P,use_safetensors=True,local_files_only=True,output_loading_info=True)
  print(info)
  assert not any(info.values())
  return model.requires_grad_(False).eval()

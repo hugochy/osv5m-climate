@@ -18,3 +18,23 @@ __pycache__/
 # 系统
 .DS_Store
 Thumbs.db
+# 扩展实验的本地输入和输出
+images/
+results.json
+predictions.csv
+*.bin
+*.safetensors
+*.onnx
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.bmp
+*.tif
+*.tiff
+*.npz
+*.npy
+*.rar
+*.7z
+*.tar*
+.env*

@@ -35,7 +35,10 @@ def extract():
     cache = load(DINO / 'fusion.pt')
     assert cache['sha'] == hashlib.sha256(raw.read_bytes()).hexdigest()
     index = {r['id']: i for i, r in enumerate(records(raw))}
-    rows = records(manifest)
+    import sys
+    sys.path.insert(0,str(ROOT))
+    from inputs import audit
+    rows = audit(PROJECT)
     model = models.convnext_tiny(weights=None, num_classes=5)
     model.load_state_dict(load(RUN / 'best.pt'))
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
